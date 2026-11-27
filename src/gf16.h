@@ -7,19 +7,47 @@
 #define _GF16_H_
 
 #include <stdint.h>
+#include "config.h"
 
 
-// An empty asm hides x from the optimizer, so it cannot prove a mask is 0 or
-// all-ones and turn the masked arithmetic into a secret-dependent branch.
+// Functionally a no-op, but the compiler must treat it as an arbitrary
+// modification of x, so it cannot prove a mask is 0 or all-ones and turn the
+// masked arithmetic into a secret-dependent branch.  The fallback XORs with a
+// volatile global, not a local volatile, which a compiler can prove dead.
+// Same as the opt-blocker of mlkem-native and libmceliece.
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(PQOV_NO_ASM_VALUE_BARRIER)
+#define PQOV_USE_ASM_VALUE_BARRIER
+#endif
+
+#if defined(PQOV_USE_ASM_VALUE_BARRIER)
+
 static inline uint32_t gf_value_barrier_u32(uint32_t x) {
-    #if defined(__GNUC__) || defined(__clang__)
     __asm__ volatile("" : "+r"(x));
-    #else
-    volatile uint32_t v = x;
-    x = v;
-    #endif
     return x;
 }
+
+static inline uint64_t gf_value_barrier_u64(uint64_t x) {
+    __asm__ volatile("" : "+r"(x));
+    return x;
+}
+
+#else
+
+#include "params.h"
+
+#define pqov_ct_opt_blocker_u64 PQOV_NAMESPACE(ct_opt_blocker_u64)
+extern volatile uint64_t pqov_ct_opt_blocker_u64;
+
+static inline uint32_t gf_value_barrier_u32(uint32_t x) {
+    return x ^ (uint32_t)pqov_ct_opt_blocker_u64;
+}
+
+static inline uint64_t gf_value_barrier_u64(uint64_t x) {
+    return x ^ pqov_ct_opt_blocker_u64;
+}
+
+#endif
+
 
 // all-ones if bit i of b is set, else 0
 static inline uint32_t gf_bit_mask_u32(uint32_t b, unsigned i) {
