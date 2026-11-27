@@ -24,18 +24,6 @@ extern  "C" {
 //////////////////////////////////////////////////////////////////////////////////
 
 
-// see gf_value_barrier_u32()
-static inline uint64_t gf_value_barrier_u64(uint64_t x) {
-    #if defined(__GNUC__) || defined(__clang__)
-    __asm__ volatile("" : "+r"(x));
-    #else
-    volatile uint64_t v = x;
-    x = v;
-    #endif
-    return x;
-}
-
-
 // gf16 := gf2[x]/ (x^4+x+1)
 
 
