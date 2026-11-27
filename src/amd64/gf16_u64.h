@@ -24,32 +24,55 @@ extern  "C" {
 //////////////////////////////////////////////////////////////////////////////////
 
 
+// see gf_value_barrier_u32()
+static inline uint64_t gf_value_barrier_u64(uint64_t x) {
+    #if defined(__GNUC__) || defined(__clang__)
+    __asm__ volatile("" : "+r"(x));
+    #else
+    volatile uint64_t v = x;
+    x = v;
+    #endif
+    return x;
+}
+
+
 // gf16 := gf2[x]/ (x^4+x+1)
 
 
-static inline uint64_t gf16v_mul_u64( uint64_t a, uint8_t b ) {
+static inline void gf16_bmask_u64( uint64_t bm[4], uint8_t b ) {
+    for (unsigned i = 0; i < 4; i++) {
+        bm[i] = gf_value_barrier_u64( ((uint64_t)0) - ((b >> i) & 1) );
+    }
+}
+
+static inline uint64_t gf16v_mul_bmask_u64( uint64_t a, const uint64_t bm[4] ) {
     uint64_t mask_msb = 0x8888888888888888ULL;
     uint64_t a_msb;
     uint64_t a64 = a;
-    uint64_t b32 = b;
-    uint64_t r64 = a64 * (b32 & 1);
+    uint64_t r64 = a64 & bm[0];
 
     a_msb = a64 & mask_msb; // MSB, 3rd bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 3) * 3);
-    r64 ^= (a64) * ((b32 >> 1) & 1);
+    r64 ^= a64 & bm[1];
 
     a_msb = a64 & mask_msb; // MSB, 3rd bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 3) * 3);
-    r64 ^= (a64) * ((b32 >> 2) & 1);
+    r64 ^= a64 & bm[2];
 
     a_msb = a64 & mask_msb; // MSB, 3rd bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 3) * 3);
-    r64 ^= (a64) * ((b32 >> 3) & 1);
+    r64 ^= a64 & bm[3];
 
     return r64;
+}
+
+static inline uint64_t gf16v_mul_u64( uint64_t a, uint8_t b ) {
+    uint64_t bm[4];
+    gf16_bmask_u64( bm, b );
+    return gf16v_mul_bmask_u64( a, bm );
 }
 
 
@@ -95,55 +118,66 @@ static inline uint64_t gf16v_mul_u64_u64( uint64_t a, uint64_t b ) {
 
 // gf256 := 0x11b , AES field
 
-static inline uint64_t gf256v_mul_u64( uint64_t a, uint8_t b ) {
+static inline void gf256_bmask_u64( uint64_t bm[8], uint8_t b ) {
+    for (unsigned i = 0; i < 8; i++) {
+        bm[i] = gf_value_barrier_u64( ((uint64_t)0) - ((b >> i) & 1) );
+    }
+}
+
+static inline uint64_t gf256v_mul_bmask_u64( uint64_t a, const uint64_t bm[8] ) {
     uint64_t mask_msb = 0x8080808080808080ULL;
     uint64_t a_msb;
     uint64_t a64 = a;
-    uint64_t b32 = b;
-    uint64_t r64 = a64 * (b32 & 1);
+    uint64_t r64 = a64 & bm[0];
 
     a_msb = a64 & mask_msb; // MSB, 7th bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 7) * 0x1b);
-    r64 ^= (a64) * ((b32 >> 1) & 1);
+    r64 ^= a64 & bm[1];
 
     a_msb = a64 & mask_msb; // MSB, 7th bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 7) * 0x1b);
-    r64 ^= (a64) * ((b32 >> 2) & 1);
+    r64 ^= a64 & bm[2];
 
     a_msb = a64 & mask_msb; // MSB, 7th bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 7) * 0x1b);
-    r64 ^= (a64) * ((b32 >> 3) & 1);
+    r64 ^= a64 & bm[3];
 
     a_msb = a64 & mask_msb; // MSB, 7th bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 7) * 0x1b);
-    r64 ^= (a64) * ((b32 >> 4) & 1);
+    r64 ^= a64 & bm[4];
 
     a_msb = a64 & mask_msb; // MSB, 7th bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 7) * 0x1b);
-    r64 ^= (a64) * ((b32 >> 5) & 1);
+    r64 ^= a64 & bm[5];
 
     a_msb = a64 & mask_msb; // MSB, 7th bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 7) * 0x1b);
-    r64 ^= (a64) * ((b32 >> 6) & 1);
+    r64 ^= a64 & bm[6];
 
     a_msb = a64 & mask_msb; // MSB, 7th bits
     a64 ^= a_msb;   // clear MSB
     a64 = (a64 << 1) ^ ((a_msb >> 7) * 0x1b);
-    r64 ^= (a64) * ((b32 >> 7) & 1);
+    r64 ^= a64 & bm[7];
 
     return r64;
+}
+
+static inline uint64_t gf256v_mul_u64( uint64_t a, uint8_t b ) {
+    uint64_t bm[8];
+    gf256_bmask_u64( bm, b );
+    return gf256v_mul_bmask_u64( a, bm );
 }
 
 
 static inline uint64_t gf256v_squ_u64( uint64_t a ) {
 
-    uint32_t r64 = a & 0x0101010101010101ULL;
+    uint64_t r64 = a & 0x0101010101010101ULL;
     r64 ^= (a << 1)   & 0x0404040404040404ULL; // x^1 -> x^2
     r64 ^= (a << 2)   & 0x1010101010101010ULL; // x^2 -> x^4
     r64 ^= (a << 3)   & 0x4040404040404040ULL; // x^3 -> x^6

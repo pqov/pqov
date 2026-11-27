@@ -85,7 +85,7 @@ void _gf256v_add_u64( uint8_t *accu_b, const uint8_t *a, unsigned _num_byte ) {
 
 
 static inline void _gf256v_conditional_add_u64_aligned(uint8_t *accu_b, uint8_t condition, const uint8_t *a, unsigned _num_byte) {
-    uint64_t pr_u64 = ((uint64_t)0) - ((uint64_t)condition);
+    uint64_t pr_u64 = gf_value_barrier_u64(((uint64_t)0) - ((uint64_t)condition));
     uint8_t pr_u8 = pr_u64 & 0xff;
 
     while ( _num_byte >= 8 ) {
@@ -110,7 +110,7 @@ void _gf256v_conditional_add_u64( uint8_t *accu_b, uint8_t condition, const uint
     uintptr_t bp = (uintptr_t)(const void *)accu_b;
     uintptr_t ap = (uintptr_t)(const void *)a;
     if ( (bp & 7) || (ap & 7) || (_num_byte < 8) ) {
-        uint64_t pr_u64 = ((uint64_t)0) - ((uint64_t)condition);
+        uint64_t pr_u64 = gf_value_barrier_u64(((uint64_t)0) - ((uint64_t)condition));
         while ( _num_byte >= 8 ) {
             _store_u64( accu_b, _load_u64(accu_b) ^ (_load_u64(a) & pr_u64) );
             a += 8;
@@ -131,10 +131,12 @@ void _gf256v_conditional_add_u64( uint8_t *accu_b, uint8_t condition, const uint
 
 
 static inline void _gf16v_mul_scalar_u64_aligned(uint8_t *a, uint8_t gf16_b, unsigned _num_byte) {
+    uint64_t bm[4];
+    gf16_bmask_u64(bm, gf16_b);
 
     while ( _num_byte >= 8 ) {
         uint64_t *ax = (uint64_t *)a;
-        ax[0] = gf16v_mul_u64( ax[0], gf16_b );
+        ax[0] = gf16v_mul_bmask_u64( ax[0], bm );
         a += 8;
         _num_byte -= 8;
     }
@@ -149,7 +151,7 @@ static inline void _gf16v_mul_scalar_u64_aligned(uint8_t *a, uint8_t gf16_b, uns
     for (unsigned i = 0; i < _num_byte; i++) {
         t.u8[i] = a[i];
     }
-    t.u64 = gf16v_mul_u64(t.u64, gf16_b);
+    t.u64 = gf16v_mul_bmask_u64(t.u64, bm);
     for (unsigned i = 0; i < _num_byte; i++) {
         a[i] = t.u8[i];
     }
@@ -166,13 +168,16 @@ void _gf16v_mul_scalar_u64( uint8_t *a, uint8_t gf16_b, unsigned _num_byte ) {
         return;
     }
 
+    uint64_t bm[4];
+    gf16_bmask_u64(bm, gf16_b);
+
     union tmp_64 {
         uint8_t u8[8];
         uint64_t u64;
     } t;
 
     while ( _num_byte >= 8 ) {
-        _store_u64( a, gf16v_mul_u64( _load_u64(a), gf16_b ) );
+        _store_u64( a, gf16v_mul_bmask_u64( _load_u64(a), bm ) );
         a += 8;
         _num_byte -= 8;
     }
@@ -183,7 +188,7 @@ void _gf16v_mul_scalar_u64( uint8_t *a, uint8_t gf16_b, unsigned _num_byte ) {
     for (unsigned i = 0; i < _num_byte; i++) {
         t.u8[i] = a[i];
     }
-    t.u64 = gf16v_mul_u64(t.u64, gf16_b);
+    t.u64 = gf16v_mul_bmask_u64(t.u64, bm);
     for (unsigned i = 0; i < _num_byte; i++) {
         a[i] = t.u8[i];
     }
@@ -200,10 +205,12 @@ void _gf16v_mul_scalar_u64( uint8_t *a, uint8_t gf16_b, unsigned _num_byte ) {
 
 
 static inline void _gf256v_mul_scalar_u64_aligned(uint8_t *a, uint8_t gf256_b, unsigned _num_byte) {
+    uint64_t bm[8];
+    gf256_bmask_u64(bm, gf256_b);
 
     while ( _num_byte >= 8 ) {
         uint64_t *ax = (uint64_t *)a;
-        ax[0] = gf256v_mul_u64( ax[0], gf256_b );
+        ax[0] = gf256v_mul_bmask_u64( ax[0], bm );
         a += 8;
         _num_byte -= 8;
     }
@@ -218,7 +225,7 @@ static inline void _gf256v_mul_scalar_u64_aligned(uint8_t *a, uint8_t gf256_b, u
     for (unsigned i = 0; i < _num_byte; i++) {
         t.u8[i] = a[i];
     }
-    t.u64 = gf256v_mul_u64(t.u64, gf256_b);
+    t.u64 = gf256v_mul_bmask_u64(t.u64, bm);
     for (unsigned i = 0; i < _num_byte; i++) {
         a[i] = t.u8[i];
     }
@@ -235,13 +242,16 @@ void _gf256v_mul_scalar_u64( uint8_t *a, uint8_t gf256_b, unsigned _num_byte ) {
         return;
     }
 
+    uint64_t bm[8];
+    gf256_bmask_u64(bm, gf256_b);
+
     union tmp_64 {
         uint8_t u8[8];
         uint64_t u64;
     } t;
 
     while ( _num_byte >= 8 ) {
-        _store_u64( a, gf256v_mul_u64( _load_u64(a), gf256_b ) );
+        _store_u64( a, gf256v_mul_bmask_u64( _load_u64(a), bm ) );
         a += 8;
         _num_byte -= 8;
     }
@@ -252,7 +262,7 @@ void _gf256v_mul_scalar_u64( uint8_t *a, uint8_t gf256_b, unsigned _num_byte ) {
     for (unsigned i = 0; i < _num_byte; i++) {
         t.u8[i] = a[i];
     }
-    t.u64 = gf256v_mul_u64(t.u64, gf256_b);
+    t.u64 = gf256v_mul_bmask_u64(t.u64, bm);
     for (unsigned i = 0; i < _num_byte; i++) {
         a[i] = t.u8[i];
     }
@@ -267,10 +277,13 @@ void _gf256v_mul_scalar_u64( uint8_t *a, uint8_t gf256_b, unsigned _num_byte ) {
 
 
 static inline void _gf16v_madd_u64_aligned(uint8_t *accu_c, const uint8_t *a, uint8_t gf16_b, unsigned _num_byte) {
+    uint64_t bm[4];
+    gf16_bmask_u64(bm, gf16_b);
+
     while ( _num_byte >= 8 ) {
         const uint64_t *ax = (const uint64_t *)a;
         uint64_t *cx = (uint64_t *)accu_c;
-        cx[0] ^= gf16v_mul_u64( ax[0], gf16_b );
+        cx[0] ^= gf16v_mul_bmask_u64( ax[0], bm );
         a += 8;
         accu_c += 8;
         _num_byte -= 8;
@@ -286,7 +299,7 @@ static inline void _gf16v_madd_u64_aligned(uint8_t *accu_c, const uint8_t *a, ui
     for (unsigned i = 0; i < _num_byte; i++) {
         t.u8[i] = a[i];
     }
-    t.u64 = gf16v_mul_u64(t.u64, gf16_b);
+    t.u64 = gf16v_mul_bmask_u64(t.u64, bm);
     for (unsigned i = 0; i < _num_byte; i++) {
         accu_c[i] ^= t.u8[i];
     }
@@ -301,13 +314,16 @@ static inline void _gf16v_madd_u64(uint8_t *accu_c, const uint8_t *a, uint8_t gf
         return;
     }
 
+    uint64_t bm[4];
+    gf16_bmask_u64(bm, gf16_b);
+
     union tmp_64 {
         uint8_t u8[8];
         uint64_t u64;
     } t;
 
     while ( _num_byte >= 8 ) {
-        _store_u64( accu_c, _load_u64(accu_c) ^ gf16v_mul_u64( _load_u64(a), gf16_b ) );
+        _store_u64( accu_c, _load_u64(accu_c) ^ gf16v_mul_bmask_u64( _load_u64(a), bm ) );
         a += 8;
         accu_c += 8;
         _num_byte -= 8;
@@ -319,7 +335,7 @@ static inline void _gf16v_madd_u64(uint8_t *accu_c, const uint8_t *a, uint8_t gf
     for (unsigned i = 0; i < _num_byte; i++) {
         t.u8[i] = a[i];
     }
-    t.u64 = gf16v_mul_u64(t.u64, gf16_b);
+    t.u64 = gf16v_mul_bmask_u64(t.u64, bm);
     for (unsigned i = 0; i < _num_byte; i++) {
         accu_c[i] ^= t.u8[i];
     }
@@ -337,10 +353,13 @@ static inline void _gf16v_madd_u64(uint8_t *accu_c, const uint8_t *a, uint8_t gf
 
 
 static inline void _gf256v_madd_u64_aligned(uint8_t *accu_c, const uint8_t *a, uint8_t gf256_b, unsigned _num_byte) {
+    uint64_t bm[8];
+    gf256_bmask_u64(bm, gf256_b);
+
     while ( _num_byte >= 8 ) {
         const uint64_t *ax = (const uint64_t *)a;
         uint64_t *cx = (uint64_t *)accu_c;
-        cx[0] ^= gf256v_mul_u64( ax[0], gf256_b );
+        cx[0] ^= gf256v_mul_bmask_u64( ax[0], bm );
         a += 8;
         accu_c += 8;
         _num_byte -= 8;
@@ -356,7 +375,7 @@ static inline void _gf256v_madd_u64_aligned(uint8_t *accu_c, const uint8_t *a, u
     for (unsigned i = 0; i < _num_byte; i++) {
         t.u8[i] = a[i];
     }
-    t.u64 = gf256v_mul_u64(t.u64, gf256_b);
+    t.u64 = gf256v_mul_bmask_u64(t.u64, bm);
     for (unsigned i = 0; i < _num_byte; i++) {
         accu_c[i] ^= t.u8[i];
     }
@@ -371,13 +390,16 @@ static inline void _gf256v_madd_u64(uint8_t *accu_c, const uint8_t *a, uint8_t g
         return;
     }
 
+    uint64_t bm[8];
+    gf256_bmask_u64(bm, gf256_b);
+
     union tmp_64 {
         uint8_t u8[8];
         uint64_t u64;
     } t;
 
     while ( _num_byte >= 8 ) {
-        _store_u64( accu_c, _load_u64(accu_c) ^ gf256v_mul_u64( _load_u64(a), gf256_b ) );
+        _store_u64( accu_c, _load_u64(accu_c) ^ gf256v_mul_bmask_u64( _load_u64(a), bm ) );
         a += 8;
         accu_c += 8;
         _num_byte -= 8;
@@ -389,7 +411,7 @@ static inline void _gf256v_madd_u64(uint8_t *accu_c, const uint8_t *a, uint8_t g
     for (unsigned i = 0; i < _num_byte; i++) {
         t.u8[i] = a[i];
     }
-    t.u64 = gf256v_mul_u64(t.u64, gf256_b);
+    t.u64 = gf256v_mul_bmask_u64(t.u64, bm);
     for (unsigned i = 0; i < _num_byte; i++) {
         accu_c[i] ^= t.u8[i];
     }
